@@ -25,7 +25,7 @@ st.set_page_config(
 # DATASET PATH
 # -----------------------------------
 
-DATA_PATH = "sample_data/retail_store_sales.csv"
+DATA_PATH = "modules/modules/modules/modules/modules/sample_data/retail_store_sales.csv"
 
 
 # -----------------------------------
