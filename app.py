@@ -56,7 +56,7 @@ if page == "Dashboard":
 
     st.subheader("📊 Overview Dashboard")
 
-DATA_PATH = "sample_data/your_dataset.csv"
+DATA_PATH = "modules/modules/modules/modules/modules/sample_data/retail_store_sales.csv"
 
 if os.path.exists(DATA_PATH):
     df = pd.read_csv(DATA_PATH)
