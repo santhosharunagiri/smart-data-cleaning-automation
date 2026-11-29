@@ -56,10 +56,13 @@ if page == "Dashboard":
 
     st.subheader("📊 Overview Dashboard")
 
-    uploaded_file = st.file_uploader(
-        "Upload CSV or Excel",
-        type=["csv", "xlsx", "xls"]
-    )
+DATA_PATH = "sample_data/your_dataset.csv"
+
+if os.path.exists(DATA_PATH):
+    df = pd.read_csv(DATA_PATH)
+    st.success("Dataset loaded successfully!")
+else:
+    st.error("Dataset file not found!")
 
     if uploaded_file is not None:
 
