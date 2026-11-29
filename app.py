@@ -1,4 +1,5 @@
 
+import os
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -8,26 +9,73 @@ import seaborn as sns
 from sklearn.ensemble import IsolationForest
 from sklearn.impute import SimpleImputer
 
+
+# -----------------------------------
+# PAGE CONFIGURATION
+# -----------------------------------
+
 st.set_page_config(
     page_title="Smart Data Cleaning",
     page_icon="🧹",
     layout="wide"
 )
 
-# Session State
+
+# -----------------------------------
+# DATASET PATH
+# -----------------------------------
+
+DATA_PATH = "sample_data/retail_store_sales.csv"
+
+
+# -----------------------------------
+# SESSION STATE
+# -----------------------------------
+
 defaults = {
     "df": None,
     "cleaned_df": None,
-    "anomaly_df": None,
-    "filename": None
+    "anomaly_df": None
 }
 
 for key, value in defaults.items():
     if key not in st.session_state:
         st.session_state[key] = value
 
-# Sidebar
+
+# -----------------------------------
+# AUTOMATIC DATASET LOADING
+# -----------------------------------
+
+if st.session_state.df is None:
+
+    if os.path.exists(DATA_PATH):
+
+        try:
+            try:
+                df = pd.read_csv(DATA_PATH, encoding="utf-8")
+            except UnicodeDecodeError:
+                df = pd.read_csv(DATA_PATH, encoding="latin-1")
+
+            st.session_state.df = df
+
+        except Exception as e:
+            st.error(f"Dataset loading error: {e}")
+
+    else:
+        st.error(
+            f"Dataset not found: {DATA_PATH}. "
+            "Please check your GitHub sample_data folder "
+            "and CSV filename."
+        )
+
+
+# -----------------------------------
+# SIDEBAR
+# -----------------------------------
+
 with st.sidebar:
+
     st.title("🧹 Smart Clean")
     st.caption("AI Data Cleaning System")
 
@@ -44,80 +92,73 @@ with st.sidebar:
     )
 
     st.divider()
+
     st.info("Python | Pandas | Machine Learning")
 
-# Header
+
+# -----------------------------------
+# HEADER
+# -----------------------------------
+
 st.title("Smart Data Cleaning & Preprocessing")
+
 st.write("AI Powered Data Cleaning Automation System")
+
 st.divider()
 
-# Dashboard
+
+# Get original dataset
+df = st.session_state.df
+
+
+# ===================================
+# DASHBOARD
+# ===================================
+
 if page == "Dashboard":
 
     st.subheader("📊 Overview Dashboard")
-
-DATA_PATH = "modules/modules/modules/modules/modules/sample_data/retail_store_sales.csv"
-
-if os.path.exists(DATA_PATH):
-    df = pd.read_csv(DATA_PATH)
-    st.success("Dataset loaded successfully!")
-
-
-    if uploaded_file is not None:
-
-        try:
-            if uploaded_file.name.endswith(".csv"):
-                try:
-                    df = pd.read_csv(uploaded_file)
-                except UnicodeDecodeError:
-                    uploaded_file.seek(0)
-                    df = pd.read_csv(
-                        uploaded_file,
-                        encoding="latin-1"
-                    )
-            else:
-                df = pd.read_excel(uploaded_file)
-              
-
-            st.session_state.df = df
-            st.session_state.cleaned_df = None
-            st.session_state.anomaly_df = None
-            st.session_state.filename = uploaded_file.name
-
-            st.success("Dataset uploaded successfully!")
-
-        except Exception as e:
-            st.error(f"File reading error: {e}")
-
-    df = st.session_state.df
 
     if df is not None:
 
         col1, col2, col3, col4 = st.columns(4)
 
         col1.metric("Total Records", df.shape[0])
+
         col2.metric("Columns", df.shape[1])
+
         col3.metric(
             "Missing Values",
             int(df.isnull().sum().sum())
         )
+
         col4.metric(
             "Duplicates",
             int(df.duplicated().sum())
         )
 
+        st.divider()
+
         st.subheader("Dataset Preview")
-        st.dataframe(df, use_container_width=True)
+
+        st.dataframe(
+            df,
+            use_container_width=True
+        )
+
+        st.success("Dataset loaded automatically from GitHub!")
 
     else:
-        st.info("Upload your dataset to begin.")
+        st.warning("Dataset could not be loaded.")
 
-# Data Quality
+
+# ===================================
+# DATA QUALITY
+# ===================================
+
 elif page == "Data Quality":
 
     st.header("🔍 Data Quality Analysis")
-
-    df = st.session_state.df
 
     if df is not None:
 
@@ -130,10 +171,19 @@ elif page == "Data Quality":
         })
 
         st.subheader("Missing Value Analysis")
-        st.dataframe(missing_df, use_container_width=True)
+
+        st.dataframe(
+            missing_df,
+            use_container_width=True
+        )
+
+        st.divider()
 
         st.subheader("Duplicate Rows")
+
         st.write(int(df.duplicated().sum()))
+
+        st.divider()
 
         st.subheader("Data Types")
 
@@ -142,23 +192,31 @@ elif page == "Data Quality":
             "Data Type": df.dtypes.astype(str).values
         })
 
-        st.dataframe(dtype_df, use_container_width=True)
+        st.dataframe(
+            dtype_df,
+            use_container_width=True
+        )
+
+        st.divider()
 
         st.subheader("Statistical Summary")
+
         st.dataframe(
             df.describe(include="all").T,
             use_container_width=True
         )
 
     else:
-        st.warning("Upload dataset in Dashboard first.")
+        st.warning("Dataset not available.")
 
-# Data Cleaning
+
+# ===================================
+# DATA CLEANING
+# ===================================
+
 elif page == "Data Cleaning":
 
     st.header("🧹 Automatic Data Cleaning")
-
-    df = st.session_state.df
 
     if df is not None:
 
@@ -167,14 +225,18 @@ elif page == "Data Cleaning":
         col1, col2, col3 = st.columns(3)
 
         col1.metric("Rows", df.shape[0])
+
         col2.metric(
             "Missing Values",
             int(df.isnull().sum().sum())
         )
+
         col3.metric(
             "Duplicates",
             int(df.duplicated().sum())
         )
+
+        st.divider()
 
         missing_method = st.selectbox(
             "Missing Value Treatment",
@@ -195,9 +257,14 @@ elif page == "Data Cleaning":
             value=True
         )
 
-        if st.button("🚀 Start Automatic Cleaning"):
+        if st.button(
+            "🚀 Start Automatic Cleaning",
+            type="primary"
+        ):
 
             cleaned = df.copy()
+
+            # Missing value treatment
 
             if missing_method == "Mean / Median / Mode":
 
@@ -208,32 +275,49 @@ elif page == "Data Cleaning":
                         if pd.api.types.is_numeric_dtype(
                             cleaned[column]
                         ):
-                            median_value = cleaned[
-                                column
-                            ].median()
+
+                            median_value = cleaned[column].median()
+
+                            if pd.isna(median_value):
+                                median_value = 0
 
                             cleaned[column] = cleaned[
                                 column
                             ].fillna(median_value)
 
                         else:
+
                             mode_values = cleaned[
                                 column
                             ].mode()
 
                             if not mode_values.empty:
+
                                 cleaned[column] = cleaned[
                                     column
                                 ].fillna(mode_values[0])
 
+                            else:
+
+                                cleaned[column] = cleaned[
+                                    column
+                                ].fillna("Unknown")
+
             elif missing_method == "Fill with 0":
+
                 cleaned = cleaned.fillna(0)
 
             elif missing_method == "Drop Missing Rows":
+
                 cleaned = cleaned.dropna()
 
+            # Remove duplicate rows
+
             if duplicate_option:
+
                 cleaned = cleaned.drop_duplicates()
+
+            # Remove extra spaces
 
             if text_option:
 
@@ -254,25 +338,36 @@ elif page == "Data Cleaning":
 
             st.success("Data Cleaning Completed!")
 
+        # Display cleaned data
+
         cleaned = st.session_state.cleaned_df
 
         if cleaned is not None:
+
+            st.divider()
 
             st.subheader("After Cleaning")
 
             col1, col2, col3 = st.columns(3)
 
             col1.metric("Rows", cleaned.shape[0])
+
             col2.metric(
                 "Missing Values",
                 int(cleaned.isnull().sum().sum())
             )
+
             col3.metric(
                 "Duplicates",
                 int(cleaned.duplicated().sum())
             )
 
-            st.dataframe(cleaned, use_container_width=True)
+            st.dataframe(
+                cleaned,
+                use_container_width=True
+            )
+
+            # Before vs After
 
             comparison = pd.DataFrame({
                 "Metric": [
@@ -293,7 +388,13 @@ elif page == "Data Cleaning":
             })
 
             st.subheader("Before vs After")
-            st.dataframe(comparison, use_container_width=True)
+
+            st.dataframe(
+                comparison,
+                use_container_width=True
+            )
+
+            # Download cleaned dataset
 
             csv = cleaned.to_csv(
                 index=False
@@ -307,55 +408,59 @@ elif page == "Data Cleaning":
             )
 
     else:
-        st.warning("Upload dataset in Dashboard first.")
+        st.warning("Dataset not available.")
 
-# Isolation Forest Anomaly Detection
+
+# ===================================
+# ANOMALY DETECTION
+# ===================================
+
 elif page == "Anomaly Detection":
 
     st.header("🤖 Isolation Forest Anomaly Detection")
 
-    df = st.session_state.cleaned_df
+    data = st.session_state.cleaned_df
 
-    if df is None:
-        df = st.session_state.df
+    if data is None:
+        data = df
 
-    if df is not None:
+    if data is not None:
 
         st.write(
             "Detect unusual records using Machine Learning."
         )
 
-        numeric_df = df.select_dtypes(
+        numeric_df = data.select_dtypes(
             include=np.number
         )
 
         if numeric_df.shape[1] == 0:
-            st.warning(
-                "No numeric columns found. "
-                "Isolation Forest requires numeric features."
-            )
+
+            st.warning("No numeric columns found.")
 
         elif len(numeric_df) < 2:
-            st.warning(
-                "At least 2 records are required."
-            )
+
+            st.warning("At least 2 records are required.")
 
         else:
 
-            # Remove columns without useful variation
+            numeric_df = numeric_df.replace(
+                [np.inf, -np.inf],
+                np.nan
+            )
+
             numeric_df = numeric_df.loc[
                 :,
                 numeric_df.nunique(dropna=True) > 1
             ]
 
             if numeric_df.shape[1] == 0:
+
                 st.warning(
                     "No varying numeric columns available."
                 )
 
             else:
-
-                st.subheader("Select Model Settings")
 
                 contamination = st.slider(
                     "Expected Anomaly Proportion",
@@ -372,16 +477,12 @@ elif page == "Anomaly Detection":
 
                     try:
 
-                        # Handle missing numeric values
                         imputer = SimpleImputer(
                             strategy="median"
                         )
 
-                        X = imputer.fit_transform(
-                            numeric_df
-                        )
+                        X = imputer.fit_transform(numeric_df)
 
-                        # Train Isolation Forest
                         model = IsolationForest(
                             n_estimators=100,
                             contamination=contamination,
@@ -390,8 +491,7 @@ elif page == "Anomaly Detection":
 
                         predictions = model.fit_predict(X)
 
-                        # Create results
-                        results = df.copy()
+                        results = data.copy()
 
                         results["Anomaly_Status"] = np.where(
                             predictions == -1,
@@ -410,21 +510,25 @@ elif page == "Anomaly Detection":
                         )
 
                     except Exception as e:
+
                         st.error(
                             f"Anomaly Detection Error: {e}"
                         )
 
-                # Display Results
                 results = st.session_state.anomaly_df
 
                 if results is not None:
 
                     anomaly_count = int(
-                        (results["Anomaly_Status"] == "Anomaly").sum()
+                        (
+                            results["Anomaly_Status"] == "Anomaly"
+                        ).sum()
                     )
 
                     normal_count = int(
-                        (results["Anomaly_Status"] == "Normal").sum()
+                        (
+                            results["Anomaly_Status"] == "Normal"
+                        ).sum()
                     )
 
                     st.divider()
@@ -466,7 +570,6 @@ elif page == "Anomaly Detection":
                         use_container_width=True
                     )
 
-                    # Chart
                     fig, ax = plt.subplots()
 
                     ax.bar(
@@ -480,7 +583,6 @@ elif page == "Anomaly Detection":
                     st.pyplot(fig)
                     plt.close(fig)
 
-                    # Download Report
                     csv = results.to_csv(
                         index=False
                     ).encode("utf-8")
@@ -493,60 +595,66 @@ elif page == "Anomaly Detection":
                     )
 
     else:
-        st.warning(
-            "Please upload a dataset in Dashboard first."
-        )
+        st.warning("Dataset not available.")
 
 
-# Visualization
+# ===================================
+# VISUALIZATION
+# ===================================
+
 elif page == "Visualization":
 
     st.header("📈 Data Visualization")
-    st.write("Explore your dataset using interactive charts.")
 
-    # Use cleaned data if available
-    df = st.session_state.cleaned_df
+    st.write(
+        "Explore your dataset using interactive charts."
+    )
 
-    if df is None:
-        df = st.session_state.df
+    data = st.session_state.cleaned_df
 
-    if df is not None:
+    if data is None:
+        data = df
 
-        numeric_columns = df.select_dtypes(
+    if data is not None:
+
+        numeric_columns = data.select_dtypes(
             include=np.number
         ).columns.tolist()
 
-        categorical_columns = df.select_dtypes(
+        categorical_columns = data.select_dtypes(
             include=["object", "category", "string"]
         ).columns.tolist()
 
         st.divider()
 
-        # 1. Dataset Overview
+        # Dataset Overview
+
         st.subheader("1. Dataset Overview")
 
         col1, col2, col3 = st.columns(3)
 
-        col1.metric("Total Records", len(df))
-        col2.metric("Total Columns", len(df.columns))
+        col1.metric("Total Records", len(data))
+        col2.metric("Total Columns", len(data.columns))
         col3.metric("Numeric Columns", len(numeric_columns))
 
         st.divider()
 
-        # 2. Histogram
+        # Histogram
+
         st.subheader("2. Numeric Data Distribution")
 
         if numeric_columns:
 
             selected_column = st.selectbox(
                 "Select Numeric Column",
-                numeric_columns
+                numeric_columns,
+                key="hist_column"
             )
 
             fig, ax = plt.subplots(figsize=(9, 4))
 
             sns.histplot(
-                data=df,
+                data=data,
                 x=selected_column,
                 kde=True,
                 ax=ax
@@ -564,18 +672,20 @@ elif page == "Visualization":
 
         st.divider()
 
-        # 3. Bar Chart
+        # Bar Chart
+
         st.subheader("3. Category Analysis")
 
         if categorical_columns:
 
             category_column = st.selectbox(
                 "Select Category Column",
-                categorical_columns
+                categorical_columns,
+                key="category_column"
             )
 
             category_counts = (
-                df[category_column]
+                data[category_column]
                 .fillna("Missing")
                 .astype(str)
                 .value_counts()
@@ -596,6 +706,7 @@ elif page == "Visualization":
 
             ax.set_xlabel(category_column)
             ax.set_ylabel("Count")
+
             plt.xticks(rotation=45)
 
             st.pyplot(fig)
@@ -606,12 +717,13 @@ elif page == "Visualization":
 
         st.divider()
 
-        # 4. Correlation Heatmap
+        # Correlation Heatmap
+
         st.subheader("4. Correlation Analysis")
 
         if len(numeric_columns) >= 2:
 
-            correlation = df[
+            correlation = data[
                 numeric_columns
             ].corr()
 
@@ -637,7 +749,8 @@ elif page == "Visualization":
 
         st.divider()
 
-        # 5. Box Plot
+        # Box Plot
+
         st.subheader("5. Outlier Visualization")
 
         if numeric_columns:
@@ -651,7 +764,7 @@ elif page == "Visualization":
             fig, ax = plt.subplots(figsize=(9, 4))
 
             sns.boxplot(
-                x=df[box_column],
+                x=data[box_column],
                 ax=ax
             )
 
@@ -667,7 +780,8 @@ elif page == "Visualization":
 
         st.divider()
 
-        # 6. Scatter Plot
+        # Scatter Plot
+
         st.subheader("6. Relationship Analysis")
 
         if len(numeric_columns) >= 2:
@@ -675,6 +789,7 @@ elif page == "Visualization":
             col1, col2 = st.columns(2)
 
             with col1:
+
                 x_column = st.selectbox(
                     "X Axis",
                     numeric_columns,
@@ -682,6 +797,7 @@ elif page == "Visualization":
                 )
 
             with col2:
+
                 y_column = st.selectbox(
                     "Y Axis",
                     numeric_columns,
@@ -692,7 +808,7 @@ elif page == "Visualization":
             fig, ax = plt.subplots(figsize=(9, 4))
 
             sns.scatterplot(
-                data=df,
+                data=data,
                 x=x_column,
                 y=y_column,
                 ax=ax
@@ -711,21 +827,28 @@ elif page == "Visualization":
             )
 
     else:
-        st.warning(
-            "Please upload a dataset in Dashboard first."
-        )
+        st.warning("Dataset not available.")
 
 
-# NLP Assistant
+# ===================================
+# NLP ASSISTANT
+# ===================================
+
 elif page == "NLP Assistant":
 
     st.header("🤖 NLP Data Assistant")
-    st.info("NLP features will be added in Step 9.")
+
+    st.info(
+        "NLP Assistant features will be added in Step 9."
+    )
+
+
+# -----------------------------------
+# FOOTER
+# -----------------------------------
 
 st.divider()
 
 st.caption(
     "Smart Data Cleaning & Preprocessing Automation System"
 )
-else:
-    st.error("Dataset file not found!")     
