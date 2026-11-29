@@ -61,8 +61,7 @@ DATA_PATH = "modules/modules/modules/modules/modules/sample_data/retail_store_sa
 if os.path.exists(DATA_PATH):
     df = pd.read_csv(DATA_PATH)
     st.success("Dataset loaded successfully!")
-else:
-    st.error("Dataset file not found!")
+
 
     if uploaded_file is not None:
 
@@ -78,6 +77,8 @@ else:
                     )
             else:
                 df = pd.read_excel(uploaded_file)
+            else:
+                st.error("Dataset file not found!")    
 
             st.session_state.df = df
             st.session_state.cleaned_df = None
