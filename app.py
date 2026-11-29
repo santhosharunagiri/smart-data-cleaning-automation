@@ -3,6 +3,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import seaborn as sns
 
 from sklearn.ensemble import IsolationForest
 from sklearn.impute import SimpleImputer
@@ -493,11 +494,224 @@ elif page == "Anomaly Detection":
             "Please upload a dataset in Dashboard first."
         )
 
+
 # Visualization
 elif page == "Visualization":
 
     st.header("📈 Data Visualization")
-    st.info("Visualization features will be added in Step 8.")
+    st.write("Explore your dataset using interactive charts.")
+
+    # Use cleaned data if available
+    df = st.session_state.cleaned_df
+
+    if df is None:
+        df = st.session_state.df
+
+    if df is not None:
+
+        numeric_columns = df.select_dtypes(
+            include=np.number
+        ).columns.tolist()
+
+        categorical_columns = df.select_dtypes(
+            include=["object", "category", "string"]
+        ).columns.tolist()
+
+        st.divider()
+
+        # 1. Dataset Overview
+        st.subheader("1. Dataset Overview")
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Total Records", len(df))
+        col2.metric("Total Columns", len(df.columns))
+        col3.metric("Numeric Columns", len(numeric_columns))
+
+        st.divider()
+
+        # 2. Histogram
+        st.subheader("2. Numeric Data Distribution")
+
+        if numeric_columns:
+
+            selected_column = st.selectbox(
+                "Select Numeric Column",
+                numeric_columns
+            )
+
+            fig, ax = plt.subplots(figsize=(9, 4))
+
+            sns.histplot(
+                data=df,
+                x=selected_column,
+                kde=True,
+                ax=ax
+            )
+
+            ax.set_title(
+                f"Distribution of {selected_column}"
+            )
+
+            st.pyplot(fig)
+            plt.close(fig)
+
+        else:
+            st.info("No numeric columns available.")
+
+        st.divider()
+
+        # 3. Bar Chart
+        st.subheader("3. Category Analysis")
+
+        if categorical_columns:
+
+            category_column = st.selectbox(
+                "Select Category Column",
+                categorical_columns
+            )
+
+            category_counts = (
+                df[category_column]
+                .fillna("Missing")
+                .astype(str)
+                .value_counts()
+                .head(15)
+            )
+
+            fig, ax = plt.subplots(figsize=(9, 4))
+
+            sns.barplot(
+                x=category_counts.index,
+                y=category_counts.values,
+                ax=ax
+            )
+
+            ax.set_title(
+                f"Count by {category_column}"
+            )
+
+            ax.set_xlabel(category_column)
+            ax.set_ylabel("Count")
+            plt.xticks(rotation=45)
+
+            st.pyplot(fig)
+            plt.close(fig)
+
+        else:
+            st.info("No categorical columns available.")
+
+        st.divider()
+
+        # 4. Correlation Heatmap
+        st.subheader("4. Correlation Analysis")
+
+        if len(numeric_columns) >= 2:
+
+            correlation = df[
+                numeric_columns
+            ].corr()
+
+            fig, ax = plt.subplots(figsize=(10, 6))
+
+            sns.heatmap(
+                correlation,
+                annot=True,
+                cmap="coolwarm",
+                fmt=".2f",
+                ax=ax
+            )
+
+            ax.set_title("Correlation Heatmap")
+
+            st.pyplot(fig)
+            plt.close(fig)
+
+        else:
+            st.info(
+                "At least two numeric columns are required."
+            )
+
+        st.divider()
+
+        # 5. Box Plot
+        st.subheader("5. Outlier Visualization")
+
+        if numeric_columns:
+
+            box_column = st.selectbox(
+                "Select Column for Box Plot",
+                numeric_columns,
+                key="box_column"
+            )
+
+            fig, ax = plt.subplots(figsize=(9, 4))
+
+            sns.boxplot(
+                x=df[box_column],
+                ax=ax
+            )
+
+            ax.set_title(
+                f"Box Plot - {box_column}"
+            )
+
+            st.pyplot(fig)
+            plt.close(fig)
+
+        else:
+            st.info("No numeric columns available.")
+
+        st.divider()
+
+        # 6. Scatter Plot
+        st.subheader("6. Relationship Analysis")
+
+        if len(numeric_columns) >= 2:
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+                x_column = st.selectbox(
+                    "X Axis",
+                    numeric_columns,
+                    key="scatter_x"
+                )
+
+            with col2:
+                y_column = st.selectbox(
+                    "Y Axis",
+                    numeric_columns,
+                    index=1,
+                    key="scatter_y"
+                )
+
+            fig, ax = plt.subplots(figsize=(9, 4))
+
+            sns.scatterplot(
+                data=df,
+                x=x_column,
+                y=y_column,
+                ax=ax
+            )
+
+            ax.set_title(
+                f"{x_column} vs {y_column}"
+            )
+
+            st.pyplot(fig)
+            plt.close(fig)
+
+        else:
+            st.info(
+                "At least two numeric columns are required."
+            )
+
+    else:
+        st.warning(
+            "Please upload a dataset in Dashboard first."
+        )
+
 
 # NLP Assistant
 elif page == "NLP Assistant":
