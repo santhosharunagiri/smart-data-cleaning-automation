@@ -77,8 +77,7 @@ if os.path.exists(DATA_PATH):
                     )
             else:
                 df = pd.read_excel(uploaded_file)
-            else:
-                st.error("Dataset file not found!")    
+              
 
             st.session_state.df = df
             st.session_state.cleaned_df = None
@@ -728,3 +727,5 @@ st.divider()
 st.caption(
     "Smart Data Cleaning & Preprocessing Automation System"
 )
+else:
+    st.error("Dataset file not found!")     
