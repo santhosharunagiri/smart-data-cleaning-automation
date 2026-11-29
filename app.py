@@ -3,7 +3,6 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
-# Page Configuration
 st.set_page_config(
     page_title="Smart Data Cleaning",
     page_icon="🧹",
@@ -17,36 +16,10 @@ if "df" not in st.session_state:
 if "filename" not in st.session_state:
     st.session_state.filename = None
 
-# Custom CSS
-st.markdown("""
-<style>
-.main {
-    background-color: #f5f7fb;
-}
-
-[data-testid="stMetric"] {
-    background-color: white;
-    padding: 18px;
-    border-radius: 12px;
-    border: 1px solid #e5e7eb;
-}
-
-h1 {
-    color: #163b65;
-}
-
-h2, h3 {
-    color: #24558a;
-}
-</style>
-""", unsafe_allow_html=True)
-
 # Sidebar
 with st.sidebar:
     st.title("🧹 Smart Clean")
     st.caption("AI Data Cleaning System")
-
-    st.divider()
 
     page = st.radio(
         "Navigation",
@@ -63,24 +36,16 @@ with st.sidebar:
     st.divider()
     st.info("Python | Pandas | Machine Learning")
 
-
-# Main Header
+# Header
 st.title("Smart Data Cleaning & Preprocessing")
-st.write(
-    "Analyze, clean and transform your datasets "
-    "with an intelligent automation system."
-)
+st.write("AI-powered Data Cleaning Automation System")
 
 st.divider()
-
 
 # Dashboard
 if page == "Dashboard":
 
     st.subheader("📊 Overview Dashboard")
-
-    # File Upload
-    st.subheader("📁 Upload Your Dataset")
 
     uploaded_file = st.file_uploader(
         "Upload CSV or Excel File",
@@ -88,7 +53,6 @@ if page == "Dashboard":
     )
 
     if uploaded_file is not None:
-
         try:
             if uploaded_file.name.endswith(".csv"):
                 try:
@@ -99,141 +63,175 @@ if page == "Dashboard":
                         uploaded_file,
                         encoding="latin-1"
                     )
-
             else:
                 df = pd.read_excel(uploaded_file)
 
             st.session_state.df = df
             st.session_state.filename = uploaded_file.name
 
-            st.success("Dataset uploaded and read successfully!")
+            st.success("Dataset uploaded successfully!")
 
         except Exception as e:
-            st.error(f"Error reading file: {e}")
+            st.error(f"File reading error: {e}")
 
-    # Retrieve Dataset
     df = st.session_state.df
 
     if df is not None:
 
-        st.write(
-            f"**Uploaded File:** {st.session_state.filename}"
+        st.write(f"File: {st.session_state.filename}")
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric("Total Records", df.shape[0])
+        col2.metric("Total Columns", df.shape[1])
+        col3.metric(
+            "Missing Values",
+            int(df.isnull().sum().sum())
+        )
+        col4.metric(
+            "Duplicate Rows",
+            int(df.duplicated().sum())
         )
 
-        # Calculate Data Quality Metrics
-        total_records = df.shape[0]
+        st.subheader("Dataset Preview")
+        st.dataframe(df, use_container_width=True)
+
+    else:
+        st.info("Upload your dataset to begin analysis.")
+
+# Data Quality Analysis
+elif page == "Data Quality":
+
+    st.header("🔍 Data Quality Analysis")
+
+    df = st.session_state.df
+
+    if df is not None:
+
+        # Basic Metrics
+        total_rows = df.shape[0]
         total_columns = df.shape[1]
         missing_values = int(df.isnull().sum().sum())
         duplicate_rows = int(df.duplicated().sum())
 
-        total_cells = df.size
-
-        quality = (
-            ((total_cells - missing_values - duplicate_rows * total_columns)
-            / total_cells) * 100
-            if total_cells > 0 else 100
-        )
-
-        quality = max(0, min(100, quality))
-
-        # KPI Cards
         col1, col2, col3, col4 = st.columns(4)
 
-        col1.metric("Total Records", total_records)
+        col1.metric("Total Rows", total_rows)
         col2.metric("Total Columns", total_columns)
         col3.metric("Missing Values", missing_values)
         col4.metric("Duplicate Rows", duplicate_rows)
 
-        st.metric(
-            "Initial Data Quality Score",
-            f"{quality:.1f}%"
-        )
-
         st.divider()
 
-        # Dataset Preview
-        st.subheader("📋 Dataset Preview")
+        # Missing Value Analysis
+        st.subheader("1. Missing Value Analysis")
+
+        missing_df = pd.DataFrame({
+            "Column": df.columns,
+            "Missing Values": df.isnull().sum().values,
+            "Missing Percentage": (
+                df.isnull().mean().values * 100
+            ).round(2)
+        })
 
         st.dataframe(
-            df,
-            use_container_width=True,
-            height=350
+            missing_df,
+            use_container_width=True
         )
 
-        st.divider()
+        # Duplicate Analysis
+        st.subheader("2. Duplicate Record Analysis")
 
-        # Dataset Information
-        st.subheader("📌 Dataset Information")
+        st.write(
+            f"Total duplicate rows: {duplicate_rows}"
+        )
 
-        col1, col2 = st.columns(2)
+        if duplicate_rows > 0:
+            st.warning("Duplicate records detected!")
 
-        with col1:
-            st.write("**Column Names**")
-            st.write(list(df.columns))
-
-        with col2:
-            st.write("**Data Types**")
-            st.write(df.dtypes.astype(str))
-
-        st.divider()
-
-        # Dataset Tabs
-        tab1, tab2, tab3 = st.tabs([
-            "Data Preview",
-            "Missing Values",
-            "Summary"
-        ])
-
-        with tab1:
-            st.dataframe(df.head(10))
-
-        with tab2:
-            missing_df = pd.DataFrame({
-                "Column": df.columns,
-                "Missing Values": df.isnull().sum().values
-            })
             st.dataframe(
-                missing_df,
+                df[df.duplicated(keep=False)],
                 use_container_width=True
             )
+        else:
+            st.success("No duplicate records found.")
 
-        with tab3:
-            st.write(df.describe(include="all"))
+        # Data Type Analysis
+        st.subheader("3. Data Type Analysis")
+
+        dtype_df = pd.DataFrame({
+            "Column": df.columns,
+            "Data Type": df.dtypes.astype(str).values
+        })
+
+        st.dataframe(
+            dtype_df,
+            use_container_width=True
+        )
+
+        # Whitespace Analysis
+        st.subheader("4. Text Whitespace Analysis")
+
+        whitespace_data = []
+
+        for column in df.select_dtypes(
+            include=["object", "string"]
+        ).columns:
+
+            count = df[column].apply(
+                lambda x: isinstance(x, str)
+                and x != x.strip()
+            ).sum()
+
+            whitespace_data.append({
+                "Column": column,
+                "Whitespace Issues": int(count)
+            })
+
+        if whitespace_data:
+            whitespace_df = pd.DataFrame(
+                whitespace_data
+            )
+
+            st.dataframe(
+                whitespace_df,
+                use_container_width=True
+            )
+        else:
+            st.info("No text columns available.")
+
+        # Dataset Summary
+        st.subheader("5. Dataset Summary")
+
+        st.dataframe(
+            df.describe(include="all").T,
+            use_container_width=True
+        )
+
+        st.success("Data Quality Analysis Completed!")
 
     else:
-        st.info("Please upload a CSV or Excel file to start.")
+        st.warning(
+            "Please upload a dataset in Dashboard first."
+        )
 
-# Data Quality
-elif page == "Data Quality":
-
-    st.header("Data Quality Analysis")
-
-    if st.session_state.df is not None:
-        st.dataframe(st.session_state.df)
-    else:
-        st.warning("Please upload a dataset in Dashboard.")
-
-# Data Cleaning
+# Other Pages
 elif page == "Data Cleaning":
     st.header("Automatic Data Cleaning")
-    st.info("Data cleaning features coming soon.")
+    st.info("Coming in Step 6.")
 
-# Anomaly Detection
 elif page == "Anomaly Detection":
     st.header("Isolation Forest Anomaly Detection")
-    st.info("Machine learning features coming soon.")
+    st.info("Coming in Step 7.")
 
-# Visualization
 elif page == "Visualization":
     st.header("Data Visualization")
-    st.info("Charts and graphs coming soon.")
+    st.info("Coming in Step 8.")
 
-# NLP Assistant
 elif page == "NLP Assistant":
-    st.header("🤖 NLP Data Assistant")
-    st.info("NLP features coming soon.")
+    st.header("NLP Data Assistant")
+    st.info("Coming in Step 9.")
 
-# Footer
 st.divider()
 
 st.caption(
