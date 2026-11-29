@@ -13,13 +13,15 @@ st.set_page_config(
 if "df" not in st.session_state:
     st.session_state.df = None
 
+if "cleaned_df" not in st.session_state:
+    st.session_state.cleaned_df = None
+
 if "filename" not in st.session_state:
     st.session_state.filename = None
 
 # Sidebar
 with st.sidebar:
     st.title("🧹 Smart Clean")
-    st.caption("AI Data Cleaning System")
 
     page = st.radio(
         "Navigation",
@@ -33,26 +35,24 @@ with st.sidebar:
         ]
     )
 
-    st.divider()
-    st.info("Python | Pandas | Machine Learning")
-
 # Header
 st.title("Smart Data Cleaning & Preprocessing")
-st.write("AI-powered Data Cleaning Automation System")
+st.write("AI Powered Data Cleaning Automation System")
 
 st.divider()
 
 # Dashboard
 if page == "Dashboard":
 
-    st.subheader("📊 Overview Dashboard")
+    st.subheader("📊 Dashboard")
 
     uploaded_file = st.file_uploader(
-        "Upload CSV or Excel File",
+        "Upload CSV or Excel",
         type=["csv", "xlsx", "xls"]
     )
 
     if uploaded_file is not None:
+
         try:
             if uploaded_file.name.endswith(".csv"):
                 try:
@@ -67,64 +67,42 @@ if page == "Dashboard":
                 df = pd.read_excel(uploaded_file)
 
             st.session_state.df = df
+            st.session_state.cleaned_df = None
             st.session_state.filename = uploaded_file.name
 
             st.success("Dataset uploaded successfully!")
 
         except Exception as e:
-            st.error(f"File reading error: {e}")
+            st.error(f"Error: {e}")
 
     df = st.session_state.df
 
     if df is not None:
 
-        st.write(f"File: {st.session_state.filename}")
-
         col1, col2, col3, col4 = st.columns(4)
 
         col1.metric("Total Records", df.shape[0])
-        col2.metric("Total Columns", df.shape[1])
+        col2.metric("Columns", df.shape[1])
         col3.metric(
             "Missing Values",
             int(df.isnull().sum().sum())
         )
         col4.metric(
-            "Duplicate Rows",
+            "Duplicates",
             int(df.duplicated().sum())
         )
 
         st.subheader("Dataset Preview")
         st.dataframe(df, use_container_width=True)
 
-    else:
-        st.info("Upload your dataset to begin analysis.")
-
-# Data Quality Analysis
+# Data Quality
 elif page == "Data Quality":
 
-    st.header("🔍 Data Quality Analysis")
+    st.header("Data Quality Analysis")
 
     df = st.session_state.df
 
     if df is not None:
-
-        # Basic Metrics
-        total_rows = df.shape[0]
-        total_columns = df.shape[1]
-        missing_values = int(df.isnull().sum().sum())
-        duplicate_rows = int(df.duplicated().sum())
-
-        col1, col2, col3, col4 = st.columns(4)
-
-        col1.metric("Total Rows", total_rows)
-        col2.metric("Total Columns", total_columns)
-        col3.metric("Missing Values", missing_values)
-        col4.metric("Duplicate Rows", duplicate_rows)
-
-        st.divider()
-
-        # Missing Value Analysis
-        st.subheader("1. Missing Value Analysis")
 
         missing_df = pd.DataFrame({
             "Column": df.columns,
@@ -134,92 +112,202 @@ elif page == "Data Quality":
             ).round(2)
         })
 
-        st.dataframe(
-            missing_df,
-            use_container_width=True
-        )
+        st.subheader("Missing Values")
+        st.dataframe(missing_df, use_container_width=True)
 
-        # Duplicate Analysis
-        st.subheader("2. Duplicate Record Analysis")
+        st.subheader("Duplicate Rows")
+        st.write(int(df.duplicated().sum()))
 
-        st.write(
-            f"Total duplicate rows: {duplicate_rows}"
-        )
-
-        if duplicate_rows > 0:
-            st.warning("Duplicate records detected!")
-
-            st.dataframe(
-                df[df.duplicated(keep=False)],
-                use_container_width=True
-            )
-        else:
-            st.success("No duplicate records found.")
-
-        # Data Type Analysis
-        st.subheader("3. Data Type Analysis")
-
+        st.subheader("Data Types")
         dtype_df = pd.DataFrame({
             "Column": df.columns,
             "Data Type": df.dtypes.astype(str).values
         })
 
-        st.dataframe(
-            dtype_df,
-            use_container_width=True
-        )
+        st.dataframe(dtype_df, use_container_width=True)
 
-        # Whitespace Analysis
-        st.subheader("4. Text Whitespace Analysis")
-
-        whitespace_data = []
-
-        for column in df.select_dtypes(
-            include=["object", "string"]
-        ).columns:
-
-            count = df[column].apply(
-                lambda x: isinstance(x, str)
-                and x != x.strip()
-            ).sum()
-
-            whitespace_data.append({
-                "Column": column,
-                "Whitespace Issues": int(count)
-            })
-
-        if whitespace_data:
-            whitespace_df = pd.DataFrame(
-                whitespace_data
-            )
-
-            st.dataframe(
-                whitespace_df,
-                use_container_width=True
-            )
-        else:
-            st.info("No text columns available.")
-
-        # Dataset Summary
-        st.subheader("5. Dataset Summary")
-
+        st.subheader("Statistical Summary")
         st.dataframe(
             df.describe(include="all").T,
             use_container_width=True
         )
 
-        st.success("Data Quality Analysis Completed!")
+    else:
+        st.warning("Upload dataset in Dashboard first.")
+
+# Automatic Data Cleaning
+elif page == "Data Cleaning":
+
+    st.header("🧹 Automatic Data Cleaning")
+
+    df = st.session_state.df
+
+    if df is not None:
+
+        st.subheader("Before Cleaning")
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Rows", df.shape[0])
+        col2.metric(
+            "Missing Values",
+            int(df.isnull().sum().sum())
+        )
+        col3.metric(
+            "Duplicates",
+            int(df.duplicated().sum())
+        )
+
+        st.dataframe(df.head(10))
+
+        st.divider()
+
+        st.subheader("Cleaning Options")
+
+        missing_method = st.selectbox(
+            "Missing Value Treatment",
+            [
+                "Mean / Median / Mode",
+                "Fill with 0",
+                "Drop Missing Rows"
+            ]
+        )
+
+        duplicate_option = st.checkbox(
+            "Remove Duplicate Rows",
+            value=True
+        )
+
+        text_option = st.checkbox(
+            "Remove Extra Spaces",
+            value=True
+        )
+
+        if st.button("🚀 Start Automatic Cleaning"):
+
+            cleaned = df.copy()
+
+            # Missing Value Treatment
+            if missing_method == "Mean / Median / Mode":
+
+                for column in cleaned.columns:
+
+                    if cleaned[column].isnull().any():
+
+                        if pd.api.types.is_numeric_dtype(
+                            cleaned[column]
+                        ):
+                            cleaned[column] = cleaned[
+                                column
+                            ].fillna(
+                                cleaned[column].median()
+                            )
+
+                        else:
+                            mode_values = cleaned[
+                                column
+                            ].mode()
+
+                            if not mode_values.empty:
+                                cleaned[column] = cleaned[
+                                    column
+                                ].fillna(mode_values[0])
+
+            elif missing_method == "Fill with 0":
+
+                cleaned = cleaned.fillna(0)
+
+            elif missing_method == "Drop Missing Rows":
+
+                cleaned = cleaned.dropna()
+
+            # Remove Duplicates
+            if duplicate_option:
+                cleaned = cleaned.drop_duplicates()
+
+            # Text Cleaning
+            if text_option:
+
+                for column in cleaned.select_dtypes(
+                    include=["object", "string"]
+                ).columns:
+
+                    cleaned[column] = cleaned[
+                        column
+                    ].apply(
+                        lambda x: x.strip()
+                        if isinstance(x, str)
+                        else x
+                    )
+
+            st.session_state.cleaned_df = cleaned
+
+            st.success("Data Cleaning Completed!")
 
     else:
-        st.warning(
-            "Please upload a dataset in Dashboard first."
+        st.warning("Upload dataset in Dashboard first.")
+
+    # After Cleaning
+    cleaned = st.session_state.cleaned_df
+
+    if cleaned is not None:
+
+        st.divider()
+
+        st.subheader("After Cleaning")
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Rows", cleaned.shape[0])
+
+        col2.metric(
+            "Missing Values",
+            int(cleaned.isnull().sum().sum())
+        )
+
+        col3.metric(
+            "Duplicates",
+            int(cleaned.duplicated().sum())
+        )
+
+        st.dataframe(cleaned, use_container_width=True)
+
+        # Before vs After
+        st.subheader("Before vs After Comparison")
+
+        original = st.session_state.df
+
+        comparison = pd.DataFrame({
+            "Metric": [
+                "Total Rows",
+                "Missing Values",
+                "Duplicate Rows"
+            ],
+            "Before Cleaning": [
+                original.shape[0],
+                int(original.isnull().sum().sum()),
+                int(original.duplicated().sum())
+            ],
+            "After Cleaning": [
+                cleaned.shape[0],
+                int(cleaned.isnull().sum().sum()),
+                int(cleaned.duplicated().sum())
+            ]
+        })
+
+        st.dataframe(comparison, use_container_width=True)
+
+        # Download
+        csv = cleaned.to_csv(index=False).encode("utf-8")
+
+        st.download_button(
+            "📥 Download Cleaned CSV",
+            data=csv,
+            file_name="cleaned_dataset.csv",
+            mime="text/csv"
         )
 
 # Other Pages
-elif page == "Data Cleaning":
-    st.header("Automatic Data Cleaning")
-    st.info("Coming in Step 6.")
-
 elif page == "Anomaly Detection":
     st.header("Isolation Forest Anomaly Detection")
     st.info("Coming in Step 7.")
@@ -234,6 +322,4 @@ elif page == "NLP Assistant":
 
 st.divider()
 
-st.caption(
-    "Smart Data Cleaning & Preprocessing Automation System"
-)
+st.caption("Smart Data Cleaning Automation System")
